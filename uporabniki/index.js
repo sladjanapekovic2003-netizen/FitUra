@@ -6,9 +6,11 @@ const bazenPovezav = require('./baza');
 const specifikacija = require('./swagger');
 require('dotenv').config();
 
+const { ustvariZeton, preveriZeton } = require('./avtentikacija');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(preveriZeton);
 
 const PORT = process.env.PORT || 3001;
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://localhost:8080';
@@ -126,6 +128,7 @@ app.get('/uporabniki/:id/clanarstvo', async (req, res) => {
     const { id } = req.params;
     try {
         const odgovor = await fetch(`${GATEWAY_URL}/clanarine?uporabnik_id=${id}`, {
+            headers: { Authorization: req.headers.authorization },
             signal: AbortSignal.timeout(3000)
         });
         if (!odgovor.ok) {
@@ -221,7 +224,8 @@ app.post('/prijava', async (req, res) => {
         if (!ujema) {
             return res.status(401).json({ sporocilo: 'Napačen email ali geslo.' });
         }
-        res.json({ id: uporabnik.id, ime: uporabnik.ime, email: uporabnik.email });
+        const zeton = ustvariZeton(uporabnik);
+        res.json({ id: uporabnik.id, ime: uporabnik.ime, email: uporabnik.email, zeton });
     } catch (napaka) {
         console.error(napaka);
         res.status(500).json({ sporocilo: 'Napaka pri prijavi.' });

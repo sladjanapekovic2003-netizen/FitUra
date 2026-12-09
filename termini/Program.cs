@@ -1,8 +1,54 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient();
+
+// --- JWT: preverjanje žetonov z deljeno skrivnostjo (isto kot v storitvi Uporabniki) ---
+var jwtSkrivnost = Environment.GetEnvironmentVariable("JWT_SECRET") ?? "fitura-lokalna-skrivnost-za-jwt-2026";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(moznosti =>
+    {
+        moznosti.MapInboundClaims = false; // ohrani imena "sub" in "name"
+        moznosti.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSkrivnost)),
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+            ClockSkew = TimeSpan.Zero
+        };
+        // Enaka oblika napake 401 kot v ostalih storitvah
+        moznosti.Events = new JwtBearerEvents
+        {
+            OnChallenge = async kontekst =>
+            {
+                kontekst.HandleResponse();
+                var (koda, sporocilo) = kontekst.AuthenticateFailure switch
+                {
+                    SecurityTokenExpiredException => ("ZETON_POTEKEL", "Žeton JWT je potekel."),
+                    null => ("ZETON_MANJKA", "Manjka žeton JWT."),
+                    _ => ("ZETON_NEVELJAVEN", "Žeton JWT ni veljaven.")
+                };
+                kontekst.Response.StatusCode = 401;
+                await kontekst.Response.WriteAsJsonAsync(new { napaka = koda, sporocilo });
+            }
+        };
+    });
+
+// Privzeto vse poti zahtevajo veljaven žeton; izjeme so označene z AllowAnonymous
+builder.Services.AddAuthorization(moznosti =>
+{
+    moznosti.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
 
 var connectionString =
     $"Host={Environment.GetEnvironmentVariable("DB_HOST") ?? "localhost"};" +
@@ -29,14 +75,17 @@ await using (var migracija = podatkovniVir.CreateCommand("""
 }
 
 var app = builder.Build();
-app.MapOpenApi("/openapi.json");
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapOpenApi("/openapi.json").AllowAnonymous();
 
 app.MapGet("/health", async (NpgsqlDataSource db) =>
 {
     await using var ukaz = db.CreateCommand("SELECT 1");
     await ukaz.ExecuteScalarAsync();
     return Results.Ok(new { status = "ok" });
-}).Produces<Zdravje>(200);
+}).Produces<Zdravje>(200).AllowAnonymous();
 
 // --- GET: vsi termini ---
 app.MapGet("/termini", async (NpgsqlDataSource db) =>
@@ -84,14 +133,17 @@ app.MapGet("/termini/{id:int}", async (int id, NpgsqlDataSource db) =>
 }).Produces<TerminPodatki>(200).Produces<Sporocilo>(404);
 
 // --- GET: ocene za termin (storitev Ocene, prek gateway-a) ---
-app.MapGet("/termini/{id:int}/ocena", async (int id, IHttpClientFactory httpClientFactory) =>
+app.MapGet("/termini/{id:int}/ocena", async (int id, HttpContext http, IHttpClientFactory httpClientFactory) =>
 {
     var gatewayUrl = Environment.GetEnvironmentVariable("GATEWAY_URL") ?? "http://localhost:8080";
     var client = httpClientFactory.CreateClient();
     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
     try
     {
-        var odgovor = await client.GetAsync($"{gatewayUrl}/ocene/termin/{id}", cts.Token);
+        // Žeton uporabnika posredujemo naprej storitvi Ocene
+        using var zahteva = new HttpRequestMessage(HttpMethod.Get, $"{gatewayUrl}/ocene/termin/{id}");
+        zahteva.Headers.TryAddWithoutValidation("Authorization", http.Request.Headers.Authorization.ToString());
+        var odgovor = await client.SendAsync(zahteva, cts.Token);
         if (!odgovor.IsSuccessStatusCode)
             return Results.Json(new { sporocilo = "Storitev ocen ni dosegljiva." }, statusCode: 503);
 

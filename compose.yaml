@@ -39,6 +39,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-fitura-local}
       DB_NAME: uporabniki_db
       GATEWAY_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:-fitura-lokalna-skrivnost-za-jwt-2026}
     depends_on:
       uporabniki-db: {condition: service_healthy}
   termini:
@@ -65,6 +66,7 @@ services:
       TERMINI_URL: http://gateway:8080
       OBVESTILA_URL: http://gateway:8080
       UPORABNIKI_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:-fitura-lokalna-skrivnost-za-jwt-2026}
     depends_on:
       rezervacije-db: {condition: service_healthy}
   clanarine-db:

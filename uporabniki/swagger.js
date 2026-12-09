@@ -9,6 +9,12 @@ const opcije = {
             description: 'Mikrostoritev za upravljanje uporabnikov v sistemu FitUra',
         },
         servers: [{ url: 'http://localhost:3001' }],
+        components: {
+            securitySchemes: {
+                bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+            },
+        },
+        security: [{ bearerAuth: [] }],
     },
     apis: ['./index.js'],
 };

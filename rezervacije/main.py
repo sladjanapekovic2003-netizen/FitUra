@@ -4,14 +4,72 @@ from datetime import datetime
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException
+import jwt
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from psycopg2 import pool, IntegrityError
 from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="FitUra - Rezervacije", version="1.0.0")
+# --- JWT: preverjanje žetonov z deljeno skrivnostjo (isto kot v storitvi Uporabniki) ---
+JWT_SECRET = os.getenv("JWT_SECRET", "fitura-lokalna-skrivnost-za-jwt-2026")
+JAVNE_POTI = {"/health"}
+varnost = HTTPBearer(auto_error=False)
+
+
+class NapakaZetona(Exception):
+    def __init__(self, koda: str, sporocilo: str):
+        self.koda = koda
+        self.sporocilo = sporocilo
+
+
+def preveri_zeton(
+    request: Request,
+    poverilnice: HTTPAuthorizationCredentials | None = Depends(varnost),
+):
+    if request.url.path in JAVNE_POTI:
+        return None
+    if poverilnice is None:
+        raise NapakaZetona("ZETON_MANJKA", "Manjka žeton JWT.")
+    try:
+        podatki = jwt.decode(
+            poverilnice.credentials,
+            JWT_SECRET,
+            algorithms=["HS256"],
+            options={"require": ["exp", "iat", "sub"]},
+        )
+    except jwt.ExpiredSignatureError:
+        raise NapakaZetona("ZETON_POTEKEL", "Žeton JWT je potekel.")
+    except jwt.InvalidTokenError:
+        raise NapakaZetona("ZETON_NEVELJAVEN", "Žeton JWT ni veljaven.")
+    request.state.uporabnik = podatki
+    request.state.zeton = poverilnice.credentials
+    return podatki
+
+
+# Vse poti zahtevajo veljaven žeton (razen JAVNE_POTI)
+app = FastAPI(
+    title="FitUra - Rezervacije",
+    version="1.0.0",
+    dependencies=[Depends(preveri_zeton)],
+)
+
+
+@app.exception_handler(NapakaZetona)
+async def obdelaj_napako_zetona(request: Request, napaka: NapakaZetona):
+    return JSONResponse(
+        status_code=401,
+        content={"napaka": napaka.koda, "sporocilo": napaka.sporocilo},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def glave_z_zetonom(request: Request) -> dict:
+    # Žeton uporabnika posredujemo naprej drugim storitvam
+    return {"Authorization": f"Bearer {request.state.zeton}"}
 
 TERMINI_URL = os.getenv("TERMINI_URL", "http://localhost:3002")
 OBVESTILA_URL = os.getenv("OBVESTILA_URL", "http://localhost:8002")
@@ -62,9 +120,9 @@ def vrstica_v_slovar(vrstica):
     }
 
 
-def preveri_termin(termin_id: int):
+def preveri_termin(termin_id: int, glave: dict):
     try:
-        odgovor = httpx.get(f"{TERMINI_URL}/termini/{termin_id}", timeout=3)
+        odgovor = httpx.get(f"{TERMINI_URL}/termini/{termin_id}", headers=glave, timeout=3)
     except httpx.RequestError:
         raise HTTPException(503, "Storitev Termini ni dosegljiva.")
     if odgovor.status_code == 404:
@@ -76,9 +134,9 @@ def preveri_termin(termin_id: int):
         raise HTTPException(409, "Termin je odpovedan.")
 
 
-def preveri_uporabnika(uporabnik_id: int):
+def preveri_uporabnika(uporabnik_id: int, glave: dict):
     try:
-        odgovor = httpx.get(f"{UPORABNIKI_URL}/uporabniki/{uporabnik_id}", timeout=3)
+        odgovor = httpx.get(f"{UPORABNIKI_URL}/uporabniki/{uporabnik_id}", headers=glave, timeout=3)
     except httpx.RequestError:
         raise HTTPException(503, "Storitev Uporabniki ni dosegljiva.")
     if odgovor.status_code == 404:
@@ -87,11 +145,12 @@ def preveri_uporabnika(uporabnik_id: int):
         raise HTTPException(503, "Storitev Uporabniki ni dosegljiva.")
 
 
-def posredi_obvestilo(uporabnik_id: int, sporocilo: str) -> bool:
+def posredi_obvestilo(uporabnik_id: int, sporocilo: str, glave: dict) -> bool:
     try:
         odgovor = httpx.post(
             f"{OBVESTILA_URL}/obvestila",
             json={"uporabnik_id": uporabnik_id, "sporocilo": sporocilo, "prebrano": False},
+            headers=glave,
             timeout=3,
         )
         return odgovor.status_code < 300
@@ -142,9 +201,10 @@ def ena_rezervacija(rezervacija_id: int):
 
 
 @app.post("/rezervacije", status_code=201, responses={404: {"description": "Termin ne obstaja"}, 409: {"description": "Neveljaven uporabnik ali odpovedan termin"}, 503: {"description": "Odvisna storitev ni dosegljiva"}})
-def nova_rezervacija(vnos: RezervacijaVnos):
-    preveri_termin(vnos.termin_id)
-    preveri_uporabnika(vnos.uporabnik_id)
+def nova_rezervacija(vnos: RezervacijaVnos, request: Request):
+    glave = glave_z_zetonom(request)
+    preveri_termin(vnos.termin_id, glave)
+    preveri_uporabnika(vnos.uporabnik_id, glave)
 
     with dobi_kurzor() as kurzor:
         kurzor.execute(
@@ -154,7 +214,7 @@ def nova_rezervacija(vnos: RezervacijaVnos):
         )
         vrstica = kurzor.fetchone()
 
-    obvestilo_poslano = posredi_obvestilo(vnos.uporabnik_id, "Rezervacija je ustvarjena.")
+    obvestilo_poslano = posredi_obvestilo(vnos.uporabnik_id, "Rezervacija je ustvarjena.", glave)
     with dobi_kurzor() as kurzor:
         kurzor.execute(
             "UPDATE rezervacije SET obvestilo_poslano = %s WHERE id = %s",
@@ -179,9 +239,10 @@ def potrdi_rezervacijo(rezervacija_id: int):
 
 
 @app.put("/rezervacije/{rezervacija_id}", responses={404: {"description": "Rezervacija ali termin ne obstaja"}, 409: {"description": "Neveljaven uporabnik ali odpovedan termin"}, 503: {"description": "Odvisna storitev ni dosegljiva"}})
-def uredi_rezervacijo(rezervacija_id: int, vnos: RezervacijaVnos):
-    preveri_termin(vnos.termin_id)
-    preveri_uporabnika(vnos.uporabnik_id)
+def uredi_rezervacijo(rezervacija_id: int, vnos: RezervacijaVnos, request: Request):
+    glave = glave_z_zetonom(request)
+    preveri_termin(vnos.termin_id, glave)
+    preveri_uporabnika(vnos.uporabnik_id, glave)
     with dobi_kurzor() as kurzor:
         kurzor.execute(
             "UPDATE rezervacije SET uporabnik_id = %s, termin_id = %s WHERE id = %s RETURNING id",
