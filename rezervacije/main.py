@@ -145,6 +145,18 @@ def preveri_uporabnika(uporabnik_id: int, glave: dict):
         raise HTTPException(503, "Storitev Uporabniki ni dosegljiva.")
 
 
+def preveri_podvojeno(uporabnik_id: int, termin_id: int, izkljuci_id: int | None = None):
+    # Uporabnik ima lahko na isti termin samo eno aktivno (neodpovedano) rezervacijo
+    with dobi_kurzor() as kurzor:
+        kurzor.execute(
+            "SELECT id FROM rezervacije WHERE uporabnik_id = %s AND termin_id = %s "
+            "AND status <> 'odpovedana' AND id <> %s",
+            (uporabnik_id, termin_id, izkljuci_id or 0),
+        )
+        if kurzor.fetchone() is not None:
+            raise HTTPException(409, "Ta termin ste že rezervirali.")
+
+
 def posredi_obvestilo(uporabnik_id: int, sporocilo: str, glave: dict) -> bool:
     try:
         odgovor = httpx.post(
@@ -200,11 +212,12 @@ def ena_rezervacija(rezervacija_id: int):
     return vrstica_v_slovar(vrstica)
 
 
-@app.post("/rezervacije", status_code=201, responses={404: {"description": "Termin ne obstaja"}, 409: {"description": "Neveljaven uporabnik ali odpovedan termin"}, 503: {"description": "Odvisna storitev ni dosegljiva"}})
+@app.post("/rezervacije", status_code=201, responses={404: {"description": "Termin ne obstaja"}, 409: {"description": "Neveljaven uporabnik, odpovedan termin ali podvojena rezervacija"}, 503: {"description": "Odvisna storitev ni dosegljiva"}})
 def nova_rezervacija(vnos: RezervacijaVnos, request: Request):
     glave = glave_z_zetonom(request)
     preveri_termin(vnos.termin_id, glave)
     preveri_uporabnika(vnos.uporabnik_id, glave)
+    preveri_podvojeno(vnos.uporabnik_id, vnos.termin_id)
 
     with dobi_kurzor() as kurzor:
         kurzor.execute(
@@ -243,6 +256,7 @@ def uredi_rezervacijo(rezervacija_id: int, vnos: RezervacijaVnos, request: Reque
     glave = glave_z_zetonom(request)
     preveri_termin(vnos.termin_id, glave)
     preveri_uporabnika(vnos.uporabnik_id, glave)
+    preveri_podvojeno(vnos.uporabnik_id, vnos.termin_id, izkljuci_id=rezervacija_id)
     with dobi_kurzor() as kurzor:
         kurzor.execute(
             "UPDATE rezervacije SET uporabnik_id = %s, termin_id = %s WHERE id = %s RETURNING id",

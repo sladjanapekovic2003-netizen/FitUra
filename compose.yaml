@@ -27,7 +27,9 @@ services:
   gateway:
     image: nginx:alpine
     ports: ["127.0.0.1:8080:8080"]
-    volumes: ["./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
   uporabniki:
     build: ./uporabniki
     ports: ["127.0.0.1:3001:3001"]
@@ -40,6 +42,7 @@ services:
       DB_NAME: uporabniki_db
       GATEWAY_URL: http://gateway:8080
       JWT_SECRET: ${JWT_SECRET:-fitura-lokalna-skrivnost-za-jwt-2026}
+      JWT_TRAJANJE: ${JWT_TRAJANJE:-1h}
     depends_on:
       uporabniki-db: {condition: service_healthy}
   termini:
@@ -52,6 +55,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-fitura-local}
       DB_NAME: termini_db
       GATEWAY_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:-fitura-lokalna-skrivnost-za-jwt-2026}
     depends_on:
       termini-db: {condition: service_healthy}
   rezervacije:

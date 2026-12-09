@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #222; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1f2937; color: #fff; }
+header h1 { margin: 0; font-size: 22px; }
+header span { margin-right: 12px; }
+main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+#zaslon-prijava { display: flex; gap: 24px; flex-wrap: wrap; }
+.kartica { flex: 1; min-width: 280px; background: #fff; padding: 20px; border-radius: 8px; }
+form { display: flex; flex-direction: column; gap: 10px; max-width: 400px; }
+form.vrstica { flex-direction: row; flex-wrap: wrap; max-width: none; }
+form.vrstica input { flex: 1; min-width: 140px; }
+input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+button { padding: 8px 14px; border: none; border-radius: 4px; background: #2563eb; color: #fff; cursor: pointer; font-size: 14px; }
+button:hover { opacity: 0.9; }
+button.sekundarni { background: #4b5563; }
+button.nevarno { background: #dc2626; }
+nav { display: flex; gap: 8px; margin-bottom: 16px; }
+nav button { background: #e5e7eb; color: #222; }
+nav button.aktiven { background: #2563eb; color: #fff; }
+.zavihek { background: #fff; padding: 20px; border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
+td button { padding: 4px 10px; margin-right: 4px; }
+.opomba { font-size: 13px; color: #666; }
+.skrito { display: none !important; }

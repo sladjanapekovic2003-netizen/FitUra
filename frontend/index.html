@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitUra</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link rel="stylesheet" href="css/slog.css">
+</head>
+<body>
+    <header>
+        <h1>FitUra</h1>
+        <div id="glava-uporabnik" class="skrito">
+            <span id="pozdrav"></span>
+            <button id="gumb-pokvari" class="sekundarni" title="Za demonstracijo neveljavnega žetona">Pokvari žeton</button>
+            <button id="gumb-odjava" class="sekundarni">Odjava</button>
+        </div>
+    </header>
+
+    <!-- Prijava in registracija -->
+    <main id="zaslon-prijava">
+        <section class="kartica">
+            <h2>Prijava</h2>
+            <form id="obrazec-prijava">
+                <input type="email" name="email" placeholder="E-pošta" required>
+                <input type="password" name="geslo" placeholder="Geslo" required>
+                <button type="submit">Prijava</button>
+            </form>
+        </section>
+        <section class="kartica">
+            <h2>Registracija</h2>
+            <form id="obrazec-registracija">
+                <input type="text" name="ime" placeholder="Ime" required>
+                <input type="email" name="email" placeholder="E-pošta" required>
+                <input type="password" name="geslo" placeholder="Geslo" required>
+                <button type="submit">Registracija</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Aplikacija po prijavi -->
+    <main id="zaslon-aplikacija" class="skrito">
+        <nav>
+            <button data-zavihek="termini" class="aktiven">Termini</button>
+            <button data-zavihek="rezervacije">Moje rezervacije</button>
+            <button data-zavihek="profil">Profil</button>
+        </nav>
+
+        <section id="zavihek-termini" class="zavihek">
+            <h2>Termini</h2>
+            <table>
+                <thead>
+                    <tr><th>Naziv</th><th>Tip</th><th>Trener</th><th>Datum in čas</th><th>Kapaciteta</th><th></th></tr>
+                </thead>
+                <tbody id="tabela-termini"></tbody>
+            </table>
+
+            <h3>Nov termin</h3>
+            <form id="obrazec-termin" class="vrstica">
+                <input type="text" name="naziv" placeholder="Naziv" required>
+                <input type="text" name="tip" placeholder="Tip (npr. skupinska)" required>
+                <input type="text" name="trener" placeholder="Trener" required>
+                <input type="datetime-local" name="datumCas" required>
+                <input type="number" name="kapaciteta" placeholder="Kapaciteta" min="1" required>
+                <button type="submit">Dodaj</button>
+            </form>
+        </section>
+
+        <section id="zavihek-rezervacije" class="zavihek skrito">
+            <h2>Moje rezervacije</h2>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Termin</th><th>Datum rezervacije</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody id="tabela-rezervacije"></tbody>
+            </table>
+        </section>
+
+        <section id="zavihek-profil" class="zavihek skrito">
+            <h2>Profil</h2>
+            <form id="obrazec-profil">
+                <label>Ime <input type="text" name="ime" required></label>
+                <label>E-pošta <input type="email" name="email" required></label>
+                <button type="submit">Shrani</button>
+            </form>
+            <p id="podatki-zeton" class="opomba"></p>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/aplikacija.js"></script>
+</body>
+</html>
