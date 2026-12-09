@@ -91,6 +91,56 @@ Pri ustvarjanju termina se še vedno vnese ime trenerja. `GET /termini/{id}`
 vrne `trener_id`; Ocene ga samodejno prevzamejo. Če odjemalec poda drug ID,
 se zahteva zavrne s 409. Prikaz ocen je mogoč po terminu ali trenerju.
 
+## Varnost – JWT (naloga 3, možnost A)
+
+Storitev **Uporabniki** ob uspešni prijavi (`POST /prijava`) izda žeton JWT,
+podpisan z algoritmom HS256. Payload vsebuje:
+
+| Atribut | Pomen |
+|---|---|
+| `sub` | ID uporabnika |
+| `name` | ime uporabnika |
+| `email` | e-pošta uporabnika |
+| `iat` | čas izdaje |
+| `exp` | čas poteka (privzeto 1 ura) |
+
+Odjemalec žeton pošilja v glavi vsake zahteve:
+`Authorization: Bearer <zeton>`.
+
+Storitve **Uporabniki**, **Termini** in **Rezervacije** žeton preverjajo same z
+deljeno skrivnostjo (`JWT_SECRET` v `compose.yaml`). Brez veljavnega žetona so
+dostopne samo poti `/health`, OpenAPI dokumentacija, `/registracija` in `/prijava`.
+Pri klicih med storitvami se žeton uporabnika posreduje naprej.
+
+Ob napaki storitve vrnejo status 401 z enotno obliko odgovora:
+
+| `napaka` | Pomen |
+|---|---|
+| `ZETON_MANJKA` | zahteva ne vsebuje žetona |
+| `ZETON_POTEKEL` | žeton je potekel |
+| `ZETON_NEVELJAVEN` | žeton ima napačen podpis ali obliko |
+
+### Odjemalec
+
+Odjemalec (mapa `frontend/`) je dostopen na http://localhost:8080 prek API Gateway-a.
+Omogoča registracijo, prijavo, pregled in dodajanje terminov, rezervacije in urejanje
+profila. Žeton hrani v `localStorage`, ob poteku uporabnika samodejno odjavi.
+Napake neveljavnega ali poteklega žetona prikaže kot toast obvestila (Toastify).
+
+### Testiranje
+
+1. `docker compose up --build -d` in odprite http://localhost:8080.
+2. Registrirajte se in prijavite.
+3. **Neveljaven žeton:** gumb *Pokvari žeton* v glavi pokvari podpis žetona;
+   naslednja zahteva vrne `ZETON_NEVELJAVEN`.
+4. **Potekel žeton:** zaženite storitev s krajšim trajanjem žetona,
+   `JWT_TRAJANJE=1m docker compose up -d uporabniki`, se prijavite in počakajte minuto.
+
+Primer s curl:
+
+    curl -i http://localhost:3001/uporabniki                      # 401 ZETON_MANJKA
+    curl -i http://localhost:3001/uporabniki -H "Authorization: Bearer <zeton>"   # 200
+
 ## Primer demonstracije
 
 Vse zahteve lahko pošljete prek Gateway-a na http://localhost:8080, ali neposredno
