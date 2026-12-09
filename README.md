@@ -1,4 +1,4 @@
-# FitUra – prva naloga
+# FitUra
 
 FitUra je mikrostoritvena spletna aplikacija za rezervacijo terminov v fitnes centru.
 Ekipa Ssqured: Sladjana Peković in Stefan Barbulović.
@@ -146,6 +146,9 @@ Primer s curl:
 Vse zahteve lahko pošljete prek Gateway-a na http://localhost:8080, ali neposredno
 prek dokumentacije mikrostoritve. V naslednjih korakih uporabite dejanske ID-je iz odgovorov.
 
+Od koraka 3 naprej vse zahteve potrebujejo glavo `Authorization: Bearer <zeton>`,
+kjer je `<zeton>` vrednost polja `zeton` iz odgovora na korak 2.
+
 1. POST /registracija – `{"ime":"Ana","email":"ana@example.test","geslo":"Lokalno123!"}`.
 2. POST /prijava – `{"email":"ana@example.test","geslo":"Lokalno123!"}`.
 3. POST /termini – `{"naziv":"Pilates","tip":"Vadba","trener":"Maja","datumCas":"2027-01-15T10:00:00","kapaciteta":12}`.
@@ -166,6 +169,7 @@ vsebine; 400/422 neveljavne podatke; 404 manjkajoči zapis; 409 konflikt;
 FitUra/
 ├── compose.yaml
 ├── gateway/nginx.conf
+├── frontend/         # odjemalec (HTML, CSS, JS)
 ├── uporabniki/       # Express, Dockerfile, init.sql
 ├── termini/          # ASP.NET Core, Dockerfile, init.sql
 ├── rezervacije/      # FastAPI, Dockerfile, init.sql
@@ -187,7 +191,6 @@ prek spremenljivke `POSTGRES_PASSWORD` v lokalni datoteki .env pred prvim zagono
 PostgreSQL strežniki niso izpostavljeni zunaj Docker omrežja, HTTP porti pa
 so vezani na localhost.
 
-To je razvojna različica prve naloge, ne produkcijska namestitev.
-Frontend, celovita avtorizacija, dejanska plačila, SMS/e-pošta in samodejni
-opomniki niso vključeni. Skupinske DELETE operacije so namenjene lokalnim
+To je razvojna različica naloge, ne produkcijska namestitev.
+Dejanska plačila, SMS/e-pošta in samodejni opomniki niso vključeni. Skupinske DELETE operacije so namenjene lokalnim
 administrativnim testom; ne uporabljajte jih nad podatki, ki jih želite ohraniti.
