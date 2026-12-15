@@ -4,6 +4,20 @@
     "title": "FitUra - Ocene",
     "version": "1.0.0"
   },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
   "paths": {
     "/ocene": {
       "get": {
@@ -57,6 +71,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
         }
       },
@@ -159,6 +176,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "409": {
             "description": "Napaka"
           },
@@ -228,6 +248,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           },
           "404": {
             "description": "Napaka"
@@ -329,6 +352,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           },
@@ -344,6 +370,9 @@
         "responses": {
           "204": {
             "description": "Izbrisano"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           },
           "404": {
             "description": "Napaka"
@@ -420,6 +449,9 @@
           },
           "400": {
             "description": "Napaka"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
         }
       }
@@ -490,6 +522,9 @@
           },
           "400": {
             "description": "Napaka"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
         }
       }
@@ -528,6 +563,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
         }
       },
@@ -591,6 +629,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "409": {
             "description": "Napaka"
           }
@@ -639,6 +680,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           },
           "404": {
             "description": "Napaka"
@@ -705,6 +749,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           },
@@ -717,6 +764,9 @@
         "responses": {
           "204": {
             "description": "Izbrisano"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           },
           "404": {
             "description": "Napaka"
@@ -742,7 +792,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     }
   }

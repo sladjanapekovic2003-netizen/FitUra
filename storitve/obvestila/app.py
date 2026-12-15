@@ -1,8 +1,9 @@
 """Obvestila in nastavitve obveščanja."""
 import os
+import jwt
 import psycopg
 from psycopg.rows import dict_row
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, g
 import requests
 
 app = Flask(__name__)
@@ -50,15 +51,101 @@ def serialize(row, table):
 def error(message, status):
     return jsonify({"error": message}), status
 
+def forbidden():
+    return jsonify({
+        "napaka": "DOSTOP_ZAVRNJEN",
+        "sporocilo": "Dostop do podatkov drugega uporabnika ni dovoljen."
+    }), 403
+
+JWT_SECRET = os.environ["JWT_SECRET"]
+
+
+@app.before_request
+def preveri_jwt():
+    javne_poti = {"/health", "/openapi.json"}
+
+    if request.path in javne_poti or request.method == "OPTIONS":
+        return None
+
+    authorization = request.headers.get("Authorization", "")
+    deli = authorization.split()
+
+    def jwt_error(koda, sporocilo):
+        return jsonify({
+            "napaka": koda,
+            "sporocilo": sporocilo
+        }), 401, {"WWW-Authenticate": "Bearer"}
+
+    if len(deli) != 2 or deli[0].lower() != "bearer":
+        return jwt_error(
+            "ZETON_MANJKA",
+            "Manjka žeton JWT."
+        )
+
+    try:
+        uporabnik = jwt.decode(
+            deli[1],
+            JWT_SECRET,
+            algorithms=["HS256"],
+            options={
+                "require": ["sub", "name", "iat", "exp"]
+            }
+        )
+
+        if (
+            not isinstance(uporabnik["sub"], str)
+            or not uporabnik["sub"].isdigit()
+            or not isinstance(uporabnik["name"], str)
+            or not uporabnik["name"]
+        ):
+            raise jwt.InvalidTokenError()
+
+    except jwt.ExpiredSignatureError:
+        return jwt_error(
+            "ZETON_POTEKEL",
+            "Žeton JWT je potekel."
+        )
+
+    except jwt.InvalidTokenError:
+        return jwt_error(
+            "ZETON_NEVELJAVEN",
+            "Žeton JWT ni veljaven."
+        )
+
+    g.uporabnik = uporabnik
+    g.zeton = deli[1]
+    return None
+
+
+
 
 def verify_user(user):
     try:
-        response = requests.get(GATEWAY + f"/uporabniki/{user}", timeout=3)
+        response = requests.get(
+            GATEWAY + f"/uporabniki/{user}",
+            headers={
+                "Authorization": request.headers["Authorization"]
+            },
+            timeout=3
+        )
+
         if response.status_code == 404:
             return error("Uporabnik ne obstaja.", 409)
+
+        if response.status_code in (401, 403):
+            return error(
+                "Dostop do storitve uporabnikov je zavrnjen.",
+                response.status_code
+            )
+
         response.raise_for_status()
+
     except requests.RequestException:
-        return error("Storitev uporabnikov ni dosegljiva.", 503)
+        return error(
+            "Storitev uporabnikov ni dosegljiva.",
+            503
+        )
+
     return None
 
 
@@ -78,12 +165,25 @@ def validate(data, table):
 
 
 def collection(table):
+
     if request.method == "GET":
+        user_id = int(g.uporabnik["sub"])
+
         with connect() as db:
-            return jsonify([serialize(r, table) for r in db.execute(f"SELECT * FROM {table} ORDER BY id")])
+            rows = db.execute(
+                f"SELECT * FROM {table} WHERE uporabnik_id=%s ORDER BY id",
+                (user_id,)
+            ).fetchall()
+
+            return jsonify([
+                serialize(r, table) for r in rows
+            ])
+
     data = request.get_json(silent=True)
     if not validate(data, table):
         return error("Neveljavni podatki.", 400)
+    if data["uporabnik_id"] != int(g.uporabnik["sub"]):
+        return forbidden()
     verification = verify_user(data["uporabnik_id"])
     if verification:
         return verification
@@ -102,6 +202,8 @@ def item(table, item_id):
         row = db.execute(f"SELECT * FROM {table} WHERE id=%s", (item_id,)).fetchone()
         if row is None:
             return error("Zapis ne obstaja.", 404)
+        if row["uporabnik_id"] != int(g.uporabnik["sub"]):
+            return forbidden()
         if request.method == "GET":
             return jsonify(serialize(row, table))
         if request.method == "DELETE":
@@ -110,6 +212,8 @@ def item(table, item_id):
     data = request.get_json(silent=True)
     if not validate(data, table):
         return error("Neveljavni podatki.", 400)
+    if data["uporabnik_id"] != int(g.uporabnik["sub"]):
+        return forbidden()
     verification = verify_user(data["uporabnik_id"])
     if verification:
         return verification
@@ -136,24 +240,70 @@ def health():
     return jsonify({"status": "ok"})
 
 
+
 @app.get("/obvestila/uporabnik/<int:user_id>")
 def user_notifications(user_id):
+    if str(user_id) != g.uporabnik["sub"]:
+        return jsonify({
+            "napaka": "DOSTOP_ZAVRNJEN",
+            "sporocilo": "Dostop do obvestil drugega uporabnika ni dovoljen."
+        }), 403
+
     with connect() as db:
-        return jsonify([serialize(r, "obvestila") for r in db.execute(
-            "SELECT * FROM obvestila WHERE uporabnik_id=%s ORDER BY id", (user_id,))])
+        return jsonify([
+            serialize(r, "obvestila")
+            for r in db.execute(
+                "SELECT * FROM obvestila WHERE uporabnik_id=%s ORDER BY id",
+                (user_id,)
+            )
+        ])
+
 
 
 @app.get("/uporabniki/<int:user_id>/povzetek")
 def summary(user_id):
+
+    if str(user_id) != g.uporabnik["sub"]:
+        return jsonify({
+            "napaka": "DOSTOP_ZAVRNJEN",
+            "sporocilo": "Dostop do podatkov drugega uporabnika ni dovoljen."
+        }), 403
+
     with connect() as db:
-        count = db.execute("SELECT COUNT(*) AS count FROM obvestila WHERE uporabnik_id=%s AND NOT prebrano", (user_id,)).fetchone()["count"]
+        count = db.execute(
+            "SELECT COUNT(*) AS count FROM obvestila WHERE uporabnik_id=%s AND NOT prebrano",
+            (user_id,)
+        ).fetchone()["count"]
+
     try:
-        response = requests.get(GATEWAY + "/clanarina",
-                                params={"uporabnik_id": user_id}, timeout=3)
+        response = requests.get(
+            GATEWAY + "/clanarina",
+            params={"uporabnik_id": user_id},
+            headers={
+                "Authorization": request.headers["Authorization"]
+            },
+            timeout=3
+        )
+
+        if response.status_code in (401, 403):
+            return error(
+                "Dostop do storitve članarin je zavrnjen.",
+                response.status_code
+            )
+
         response.raise_for_status()
-        return jsonify({"uporabnik_id": user_id, "neprebrana": count, "clanarine": response.json()})
+
+        return jsonify({
+            "uporabnik_id": user_id,
+            "neprebrana": count,
+            "clanarine": response.json()
+        })
+
     except requests.RequestException:
-        return error("Storitev članarin ni dosegljiva.", 503)
+        return error(
+            "Storitev članarin ni dosegljiva.",
+            503
+        )
 
 
 def json_response(schema, description="Uspeh"):
@@ -191,4 +341,32 @@ def openapi():
             "clanarine": {"type": "array", "items": {"type": "object", "properties": {
                 "id": {"type": "integer"}, "uporabnik_id": {"type": "integer"}, "paket_id": {"type": "integer"},
                 "zacetek": {"type": "string", "format": "date"}, "konec": {"type": "string", "format": "date"}}}}}}), "503": err}}}
-    return jsonify({"openapi": "3.0.3", "info": {"title": "FitUra - Obvestila", "version": "1.0.0"}, "paths": paths})
+
+    for path, operations in paths.items():
+        if path == "/health":
+            continue
+
+        for method, operation in operations.items():
+            if method in {"get", "post", "put", "delete"}:
+                operation["security"] = [{"BearerAuth": []}]
+                operation["responses"]["401"] = {
+                    "description": "Manjkajoč, neveljaven ali potekel JWT."
+                }
+
+    return jsonify({
+        "openapi": "3.0.3",
+        "info": {
+            "title": "FitUra - Obvestila",
+            "version": "1.0.0"
+        },
+        "components": {
+            "securitySchemes": {
+                "BearerAuth": {
+                    "type": "http",
+                    "scheme": "bearer",
+                    "bearerFormat": "JWT"
+                }
+            }
+        },
+        "paths": paths
+    })

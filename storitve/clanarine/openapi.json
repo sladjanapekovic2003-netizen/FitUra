@@ -39,8 +39,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Paket",
@@ -75,8 +83,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/paketi/{item_id}": {
@@ -117,8 +133,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update Paket",
@@ -167,8 +191,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete Paket",
@@ -203,8 +235,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/clanarine": {
@@ -253,8 +293,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Clanarina",
@@ -295,8 +343,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/clanarina": {
@@ -345,8 +401,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "post": {
         "summary": "Create Clanarina",
@@ -387,8 +451,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/clanarine/{item_id}": {
@@ -429,8 +501,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update Clanarina",
@@ -485,8 +565,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete Clanarina",
@@ -518,8 +606,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/clanarina/{item_id}": {
@@ -560,8 +656,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "put": {
         "summary": "Update Clanarina",
@@ -616,8 +720,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete Clanarina",
@@ -649,8 +761,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     }
   },
@@ -859,6 +979,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

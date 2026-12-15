@@ -18,7 +18,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/rezervacije": {
@@ -34,7 +39,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "post": {
         "summary": "Nova Rezervacija",
@@ -62,7 +72,7 @@
             "description": "Termin ne obstaja"
           },
           "409": {
-            "description": "Neveljaven uporabnik ali odpovedan termin"
+            "description": "Neveljaven uporabnik, odpovedan termin ali podvojena rezervacija"
           },
           "503": {
             "description": "Odvisna storitev ni dosegljiva"
@@ -77,7 +87,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "delete": {
         "summary": "Izbrisi Vse",
@@ -91,13 +106,23 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/rezervacije/uporabnik/{uporabnik_id}": {
       "get": {
         "summary": "Rezervacije Uporabnika",
         "operationId": "rezervacije_uporabnika_rezervacije_uporabnik__uporabnik_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "uporabnik_id",
@@ -135,6 +160,11 @@
       "get": {
         "summary": "Ena Rezervacija",
         "operationId": "ena_rezervacija_rezervacije__rezervacija_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rezervacija_id",
@@ -170,6 +200,11 @@
       "put": {
         "summary": "Uredi Rezervacijo",
         "operationId": "uredi_rezervacijo_rezervacije__rezervacija_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rezervacija_id",
@@ -224,6 +259,11 @@
       "delete": {
         "summary": "Izbrisi Rezervacijo",
         "operationId": "izbrisi_rezervacijo_rezervacije__rezervacija_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rezervacija_id",
@@ -261,6 +301,11 @@
       "post": {
         "summary": "Potrdi Rezervacijo",
         "operationId": "potrdi_rezervacijo_rezervacije__rezervacija_id__potvrdi_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rezervacija_id",
@@ -298,6 +343,11 @@
       "put": {
         "summary": "Spremeni Status",
         "operationId": "spremeni_status_rezervacije__rezervacija_id__status_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "rezervacija_id",
@@ -434,6 +484,12 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

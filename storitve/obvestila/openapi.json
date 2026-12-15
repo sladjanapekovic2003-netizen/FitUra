@@ -1,4 +1,13 @@
 {
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
   "info": {
     "title": "FitUra - Obvestila",
     "version": "1.0.0"
@@ -62,8 +71,16 @@
               }
             },
             "description": "Uspeh"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "post": {
         "requestBody": {
@@ -129,13 +146,21 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "409": {
             "description": "Napaka"
           },
           "503": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/nastavitve/{item_id}": {
@@ -144,10 +169,18 @@
           "204": {
             "description": "Izbrisano"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "get": {
         "responses": {
@@ -182,10 +215,18 @@
             },
             "description": "Uspeh"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "parameters": [
         {
@@ -261,6 +302,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           },
@@ -270,7 +314,12 @@
           "503": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/obvestila": {
@@ -311,8 +360,16 @@
               }
             },
             "description": "Uspeh"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "post": {
         "requestBody": {
@@ -382,13 +439,21 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "409": {
             "description": "Napaka"
           },
           "503": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/obvestila/uporabnik/{user_id}": {
@@ -439,8 +504,16 @@
               }
             },
             "description": "Uspeh"
+          },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/obvestila/{item_id}": {
@@ -449,10 +522,18 @@
           "204": {
             "description": "Izbrisano"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "get": {
         "responses": {
@@ -489,10 +570,18 @@
             },
             "description": "Uspeh"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "parameters": [
         {
@@ -572,6 +661,9 @@
           "400": {
             "description": "Napaka"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "404": {
             "description": "Napaka"
           },
@@ -581,7 +673,12 @@
           "503": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/uporabniki/{user_id}/povzetek": {
@@ -640,10 +737,18 @@
             },
             "description": "Uspeh"
           },
+          "401": {
+            "description": "Manjkajoč, neveljaven ali potekel JWT."
+          },
           "503": {
             "description": "Napaka"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     }
   }

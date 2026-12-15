@@ -10,6 +10,20 @@
       "url": "http://localhost:3001"
     }
   ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
   "paths": {
     "/health": {
       "get": {
@@ -279,6 +293,5 @@
       }
     }
   },
-  "components": {},
   "tags": []
 }

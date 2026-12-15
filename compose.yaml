@@ -6,6 +6,7 @@ services:
     environment:
       DATABASE_URL: postgresql://fitura:${POSTGRES_PASSWORD:-fitura-local}@clanarine-db:5432/clanarine
       GATEWAY_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     depends_on:
       clanarine-db: {condition: service_healthy}
   obvestila:
@@ -14,6 +15,7 @@ services:
     environment:
       DATABASE_URL: postgresql://fitura:${POSTGRES_PASSWORD:-fitura-local}@obvestila-db:5432/obvestila
       GATEWAY_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     depends_on:
       obvestila-db: {condition: service_healthy}
   ocene:
@@ -22,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql://fitura:${POSTGRES_PASSWORD:-fitura-local}@ocene-db:5432/ocene
       GATEWAY_URL: http://gateway:8080
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     depends_on:
       ocene-db: {condition: service_healthy}
   gateway:
